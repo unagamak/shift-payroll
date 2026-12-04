@@ -1,75 +1,12 @@
-"""Учёт рабочих смен и расчёт зарплаты."""
-import json
+"""Графический интерфейс учёта смен.
+
+Логика лежит в core.py, здесь только окна и виджеты.
+"""
+
 import tkinter as tk
-from dataclasses import dataclass, field
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from typing import Dict, List
 
-
-@dataclass
-class Worker:
-    name: str
-    position: str
-    rate: float
-
-
-@dataclass
-class Shift:
-    date: str
-    attendance: Dict[str, float] = field(default_factory=dict)
-
-
-def parse_hours(value):
-    try:
-        hours = float(value)
-    except (ValueError, TypeError):
-        raise ValueError("некорректное число часов")
-    if hours < 0:
-        raise ValueError("часы не могут быть отрицательными")
-    return hours
-
-
-def parse_rate(value):
-    try:
-        rate = float(value)
-    except (ValueError, TypeError):
-        raise ValueError("некорректная ставка")
-    if rate <= 0:
-        raise ValueError("ставка должна быть больше нуля")
-    return rate
-
-
-def pay_for(worker, hours):
-    return round(worker.rate * hours, 2)
-
-
-def payroll(workers, shifts):
-    by_name = {w.name: w for w in workers}
-    totals = {w.name: 0.0 for w in workers}
-    for shift in shifts:
-        for name, hours in shift.attendance.items():
-            if name in by_name:
-                totals[name] += by_name[name].rate * hours
-    per_person = {name: round(v, 2) for name, v in totals.items()}
-    grand = round(sum(per_person.values()), 2)
-    return per_person, grand
-
-
-def save_state(path, workers, shifts):
-    data = {
-        "workers": [{"name": w.name, "position": w.position, "rate": w.rate} for w in workers],
-        "shifts": [{"date": s.date, "attendance": s.attendance} for s in shifts],
-    }
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-
-def load_state(path):
-    with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    workers = [Worker(w["name"], w["position"], w["rate"]) for w in data["workers"]]
-    shifts = [Shift(s["date"], dict(s["attendance"])) for s in data["shifts"]]
-    return workers, shifts
+from core import Shift, Worker, load_state, parse_attendance, parse_rate, payroll, save_state
 
 
 class AttendanceDialog(tk.Toplevel):
@@ -88,7 +25,7 @@ class AttendanceDialog(tk.Toplevel):
 
     def _ok(self):
         try:
-            result = {name: parse_hours(var.get()) for name, var in self.entries.items()}
+            result = parse_attendance({name: var.get() for name, var in self.entries.items()})
         except ValueError as e:
             messagebox.showerror("Ошибка", str(e))
             return
@@ -100,8 +37,8 @@ class App:
     def __init__(self, root):
         self.root = root
         root.title("Учёт смен")
-        self.workers: List[Worker] = []
-        self.shifts: List[Shift] = []
+        self.workers = []
+        self.shifts = []
 
         top = ttk.Frame(root, padding=8)
         top.pack(fill="both", expand=True)
@@ -132,7 +69,9 @@ class App:
         ttk.Entry(form, textvariable=self.pos_var).grid(row=1, column=1, sticky="we")
         ttk.Entry(form, textvariable=self.rate_var).grid(row=2, column=1, sticky="we")
         form.columnconfigure(1, weight=1)
-        ttk.Button(form, text="Добавить", command=self.add_worker).grid(row=3, column=0, columnspan=2, sticky="we", pady=4)
+        ttk.Button(form, text="Добавить", command=self.add_worker).grid(
+            row=3, column=0, columnspan=2, sticky="we", pady=4
+        )
         ttk.Button(left, text="Удалить", command=self.remove_worker).pack(fill="x")
 
         self.shifts_list = tk.Listbox(right, height=10)
