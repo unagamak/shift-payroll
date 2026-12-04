@@ -1,0 +1,9 @@
+[extend]
+# берём стандартные правила gitleaks и добавляем своё
+useDefault = true
+
+[[rules]]
+id = "shiftapp-token"
+description = "Токен приложения учёта смен"
+regex = '''shiftapp_[a-z0-9]{32}'''
+keywords = ["shiftapp_"]

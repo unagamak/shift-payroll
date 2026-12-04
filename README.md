@@ -1,5 +1,7 @@
 # Учёт смен
 
+[![CI](https://github.com/unagamak/shift-payroll/actions/workflows/ci.yml/badge.svg)](https://github.com/unagamak/shift-payroll/actions/workflows/ci.yml)
+
 Небольшая программа для учёта рабочих смен: список сотрудников со ставкой, смены с отработанными
 часами и расчёт выплат. Интерфейс на tkinter, логика и хранение данных - в `src/core.py`.
 
