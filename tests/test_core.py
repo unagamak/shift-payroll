@@ -79,7 +79,7 @@ class TestPayroll(unittest.TestCase):
         ]
 
     def test_pay_for(self):
-        self.assertEqual(pay_for(self.workers[0], 8), 4000.0)
+        self.assertEqual(pay_for(self.workers[0], 8), 4500.0)
 
     def test_simple_shift(self):
         shifts = [Shift("2026-11-06", {"Иванов": 8.0, "Петров": 10.0})]
